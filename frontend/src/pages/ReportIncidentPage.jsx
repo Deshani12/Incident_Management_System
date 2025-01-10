@@ -13,7 +13,15 @@ const ReportIncidentPage = () => {
   });
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    // Restrict input to digits only for contactNumber
+    if (e.target.name === "contactNumber") {
+      const re = /^[0-9\b]+$/; // Allow number characters and backspace
+      if (e.target.value === "" || re.test(e.target.value)) {
+        setFormData({ ...formData, [e.target.name]: e.target.value });
+      }
+    } else {
+      setFormData({ ...formData, [e.target.name]: e.target.value });
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -94,7 +102,8 @@ const ReportIncidentPage = () => {
               "contactNumber",
               "Contact Number",
               formData.contactNumber,
-              handleChange
+              handleChange,
+              "tel"
             )}
           </div>
         </div>
@@ -147,18 +156,33 @@ const ReportIncidentPage = () => {
   );
 };
 
-const renderInput = (name, label, value, onChange, type = "text") => (
-  <label className="block">
-    <span className="text-gray-300">{label}</span>
-    <input
-      type={type}
-      name={name}
-      value={value}
-      onChange={onChange}
-      className="mt-1 block w-full p-2 bg-gray-700 text-white border border-gray-600 rounded focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50 transition duration-200"
-    />
-  </label>
-);
+const renderInput = (name, label, value, onChange, type = "text") => {
+  let inputProps = {};
+
+  if (type === "tel") {
+    // Only accept numbers, limit to 10 digits
+    inputProps.maxLength = 10;
+    inputProps.pattern = "[0-9]{10}";
+    inputProps.title = "10-digit phone number";
+  } else if (type === "date") {
+    // Disallow future dates
+    inputProps.max = new Date().toISOString().split("T")[0];
+  }
+
+  return (
+    <label className="block">
+      <span className="text-gray-300">{label}</span>
+      <input
+        type={type}
+        name={name}
+        value={value}
+        onChange={onChange}
+        className="mt-1 block w-full p-2 bg-gray-700 text-white border border-gray-600 rounded focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50 transition duration-200"
+        {...inputProps} // Spread additional props based on the input type
+      />
+    </label>
+  );
+};
 
 const renderTextarea = (name, label, value, onChange) => (
   <label className="block">
