@@ -18,6 +18,9 @@ import ReportIncidentPage from "./pages/ReportIncidentPage";
 import ViewIncidentsPage from "./pages/ViewIncident";
 import IncidentDetailPage from "./pages/IncidentDetailPage";
 import Calendar from "./pages/Calendar";
+import AdminViewIncident from "./pages/AdminViewIncident";
+import ManageUsersPage from "./pages/ManageUsersPage";
+import UserDashboard from "./pages/UserDashboard";
 
 // protect routes that require authentication
 const ProtectedRouter = ({ children }) => {
@@ -29,6 +32,20 @@ const ProtectedRouter = ({ children }) => {
 
   if (!user.isVerified) {
     return <Navigate to="/verify-email" replace />;
+  }
+
+  return children;
+};
+
+const AdminProtectedRouter = ({ children }) => {
+  const { isAuthenticated, user } = useAuthStore();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!user.isVerified || user.userType !== "Admin") {
+    return <Navigate to="/" replace />; // Redirect to a generic page if not admin
   }
 
   return children;
@@ -142,6 +159,34 @@ function App() {
               <ProtectedRouter>
                 <Calendar />
               </ProtectedRouter>
+            }
+          />
+
+          {/* Admin dashboard Pages */}
+          <Route
+            path="/admin/manage-incident"
+            element={
+              <AdminProtectedRouter>
+                <AdminViewIncident />
+              </AdminProtectedRouter>
+            }
+          />
+
+          <Route
+            path="/admin/manage-users"
+            element={
+              <AdminProtectedRouter>
+                <ManageUsersPage />
+              </AdminProtectedRouter>
+            }
+          />
+
+          <Route
+            path="/admin/user-dashboard"
+            element={
+              <AdminProtectedRouter>
+                <UserDashboard />
+              </AdminProtectedRouter>
             }
           />
 

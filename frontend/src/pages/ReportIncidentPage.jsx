@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { useAuthStore } from "../store/authStore";
 
 const ReportIncidentPage = () => {
+  const { user } = useAuthStore();
   const [formData, setFormData] = useState({
+    email: user?.email || "",
     customerName: "",
     address: "",
     contactNumber: "",
@@ -12,18 +15,23 @@ const ReportIncidentPage = () => {
     date: "",
   });
 
+  const [error, setError] = useState(""); // Error state to handle input validation messages
+
   const handleChange = (e) => {
-    // Restrict input to digits only for contactNumber
-    if (e.target.name === "contactNumber") {
-      const re = /^[0-9\b]+$/; // Allow number characters and backspace
-      if (e.target.value === "" || re.test(e.target.value)) {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    if (name === "contactNumber") {
+      if (value === "" || (/^[0-9\b]+$/.test(value) && value.length <= 10)) {
+        setFormData({ ...formData, [name]: value });
+        if (value.length !== 10) {
+          setError("Contact number must be 10 digits.");
+        } else {
+          setError(""); // Clear error when 10 digits are entered
+        }
       }
     } else {
-      setFormData({ ...formData, [e.target.name]: e.target.value });
+      setFormData({ ...formData, [name]: value });
     }
   };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     // Check if all fields are filled
@@ -34,7 +42,8 @@ const ReportIncidentPage = () => {
       !formData.incidentTitle ||
       !formData.description ||
       !formData.category ||
-      !formData.date
+      !formData.date ||
+      formData.contactNumber.length !== 10
     ) {
       alert("Please fill in all fields.");
       return;
@@ -52,6 +61,16 @@ const ReportIncidentPage = () => {
       console.log("Response from server: ", json);
       if (response.ok) {
         alert("Incident reported successfully!");
+        setFormData({
+          email: user?.email || "", // Reset email in case the user changes
+          customerName: "",
+          address: "",
+          contactNumber: "",
+          incidentTitle: "",
+          description: "",
+          category: "",
+          date: "",
+        });
         handleClear(); // Clear the form if submission is successful
       } else {
         alert("Failed to report incident: " + json.error);
@@ -86,6 +105,8 @@ const ReportIncidentPage = () => {
         Report Incident
       </h2>
       <form onSubmit={handleSubmit}>
+        {/* Display error if there is one */}
+        {error && <p className="text-red-500">{error}</p>}
         <div className="mb-5">
           <h3 className="text-xl font-semibold text-green-400 mb-2">
             Your Details

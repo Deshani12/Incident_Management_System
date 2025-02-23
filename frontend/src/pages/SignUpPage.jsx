@@ -7,20 +7,20 @@ import PasswordStrengthMeter from "../components/PasswordStrengthMeter";
 import { useAuthStore } from "../store/authStore";
 
 const SignUpPage = () => {
-  // set use state for inputs
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const navigate = useNavigate();
+  const [userType, setUserType] = useState("user");
+  const [secretKey, setSecretKey] = useState("");
 
+  const navigate = useNavigate();
   const { signup, error, isLoading } = useAuthStore();
 
   const handleSignUp = async (e) => {
     e.preventDefault();
-
     try {
-      await signup(email, password, name);
-      navigate("/verify-email");
+      await signup(email, password, name, userType, secretKey);
+      navigate(userType === "admin" ? "/login" : "/verify-email");
     } catch (error) {
       console.log(error);
     }
@@ -37,10 +37,25 @@ const SignUpPage = () => {
         <h2 className="text-3xl font-bold mb-6 text-center bg-gradient-to-r from-green-400 to-emerald-500 text-transparent bg-clip-text">
           Create Account
         </h2>
-
         <form onSubmit={handleSignUp}>
-          {/* Create Input fields */}
-
+          <div>
+            <label>User</label>
+            <input
+              type="radio"
+              name="userType"
+              value="user"
+              checked={userType === "user"}
+              onChange={() => setUserType("user")}
+            />
+            <label>Admin</label>
+            <input
+              type="radio"
+              name="userType"
+              value="admin"
+              checked={userType === "admin"}
+              onChange={() => setUserType("admin")}
+            />
+          </div>
           <Input
             icon={User}
             type="text"
@@ -62,22 +77,24 @@ const SignUpPage = () => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          {/* show errors when signup*/}
-          {error && <p className="text-red-500 font-semibold mt-2">{error}</p>}
-          {/* Password strength meter */}
+          {userType === "admin" && (
+            <Input
+              icon={KeyRound}
+              type="text"
+              placeholder="Secret Key"
+              value={secretKey}
+              onChange={(e) => setSecretKey(e.target.value)}
+            />
+          )}
           <PasswordStrengthMeter password={password} />
-
+          {error && <p className="text-red-500 font-semibold mt-2">{error}</p>}
           <motion.button
-            className="mt-5 w-full py-3 px-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white 
-          font-bold rounded-lg shadow-lg hover:from-green-600
-          hover:to-emerald-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2
-           focus:ring-offset-gray-900 transition duration-200"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
+            className="mt-5 w-full py-3 px-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-lg shadow-lg hover:from-green-600 hover:to-emerald-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-gray-900 transition duration-200"
             type="submit"
             disabled={isLoading}
           >
-            {/* set up loading state in button */}
             {isLoading ? (
               <Loader className="animate-spin mx-auto" size={24} />
             ) : (
@@ -86,12 +103,10 @@ const SignUpPage = () => {
           </motion.button>
         </form>
       </div>
-      {/* Build redirect log in page section */}
       <div className="px-8 py-4 bg-gray-900 bg-opacity-50 flex justify-center">
         <p className="text-sm text-gray-400">
-          Already have an account? {""}
-          {/* Add link button to Login text to send user to log in page */}
-          <Link to={"/login"} className="text-green-400 hover:underline">
+          Already have an account?{" "}
+          <Link to="/login" className="text-green-400 hover:underline">
             Login
           </Link>
         </p>

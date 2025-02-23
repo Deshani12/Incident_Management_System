@@ -11,55 +11,60 @@ import {
 import { User } from "../models/User.js";
 
 export const signup = async (req, res) => {
-  const { email, password, name } = req.body;
+  const { email, password, name, userType, secretKey } = req.body;
   try {
     if (!email || !password || !name) {
       throw new Error("All fields are required");
     }
 
-    // check if user's email is exists or not
     const userAlreadyExists = await User.findOne({ email });
     if (userAlreadyExists) {
-      return res
-        .status(400)
-        .json({ sucess: false, message: "User already exists" });
+      return res.status(400).json({ message: "User already exists" });
     }
 
-    // hash the password in database
     const hashedPassword = await bcryptjs.hash(password, 10);
 
-    // genarate verification code
-    const verificationToken = Math.floor(
+    let isVerified = false;
+    let verificationToken = Math.floor(
       100000 + Math.random() * 900000
-    ).toString();
+    ).toString(); // Initialize verificationToken for all users
 
-    const user = new User({
+    if (userType === "admin" && secretKey === "Admin$") {
+      isVerified = true; // Admins are automatically verified if the correct secret key is used
+      verificationToken = undefined; // Clear the token since it's not needed for verified admins
+    } else if (userType === "admin") {
+      return res.status(401).json({ message: "Invalid secret key" });
+    }
+
+    const newUser = new User({
       email,
       password: hashedPassword,
       name,
-      verificationToken,
-      verificationTokenExpiresAt: Date.now() + 24 * 60 * 60 * 1000, // set verification code exppires after 24 hours
+      userType: userType === "admin" ? "Admin" : "User",
+      isVerified, // Set based on the logic above
+      verificationToken, // Always initialized, conditionally cleared
+      verificationTokenExpiresAt: isVerified
+        ? undefined
+        : Date.now() + 24 * 60 * 60 * 1000, // No need to set expiration if already verified
     });
 
-    // save all above details to the database
-    await user.save();
+    await newUser.save();
 
-    // jwt token    function create in generateTokenAndSetCookie.js file
-    generateTokenAndSetCookie(res, user._id); // use _ for mongodb , like _id means ids in mongobase
+    generateTokenAndSetCookie(res, newUser._id);
 
-    // Send verification Email
-    await sendVerificationEmail(user.email, verificationToken);
+    if (!isVerified && verificationToken) {
+      await sendVerificationEmail(email, verificationToken); // Send only if not verified and token exists
+    }
 
     res.status(201).json({
-      sucess: true,
-      message: "User created succesfully",
+      message: "User registered successfully",
       user: {
-        ...user._doc,
+        ...newUser._doc,
         password: undefined,
       },
     });
   } catch (error) {
-    return res.status(400).json({ sucess: false, message: error.message });
+    res.status(400).json({ message: error.message });
   }
 };
 

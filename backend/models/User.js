@@ -15,6 +15,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    userType: {
+      type: String,
+      required: true,
+      enum: ["User", "Admin"],
+    },
     lastLogin: {
       type: Date,
       default: Date.now,

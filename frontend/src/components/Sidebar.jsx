@@ -1,10 +1,18 @@
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
-import { Home, User, Send, Calendar, LogOut, ArchiveXIcon } from "lucide-react";
+import {
+  User,
+  Send,
+  Calendar,
+  LogOut,
+  ArchiveXIcon,
+  SettingsIcon,
+  ChartLineIcon,
+} from "lucide-react";
 
-const Sidebar = ({ isOpen, toggleSidebar }) => {
+const Sidebar = ({ isOpen }) => {
   const navigate = useNavigate();
-  const { logout } = useAuthStore();
+  const { user, logout } = useAuthStore();
 
   const handleLogout = () => {
     logout();
@@ -24,28 +32,56 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
           <ul>
             <li
               className="flex items-center p-2 rounded hover:bg-gray-700 cursor-pointer mb-3 transition-colors duration-200 text-lg"
-              onClick={() => navigate("/dashboard")}
-            >
-              <Home className="mr-3" size={24} /> Dashboard
-            </li>
-            <li
-              className="flex items-center p-2 rounded hover:bg-gray-700 cursor-pointer mb-3 transition-colors duration-200 text-lg"
               onClick={() => navigate("/")}
             >
               <User className="mr-3" size={24} /> Profile
             </li>
-            <li
-              className="flex items-center p-2 rounded hover:bg-gray-700 cursor-pointer mb-3 transition-colors duration-200 text-lg"
-              onClick={() => navigate("/report-incident")}
-            >
-              <Send className="mr-3" size={24} /> Report Incident
-            </li>
-            <li
-              className="flex items-center p-2 rounded hover:bg-gray-700 cursor-pointer mb-3 transition-colors duration-200 text-lg"
-              onClick={() => navigate("/view-incidents")}
-            >
-              <ArchiveXIcon className="mr-3" size={24} /> View Incidents
-            </li>
+
+            {/* Add report incident only visble to user */}
+            {user && user.userType === "User" && (
+              <li
+                className="flex items-center p-2 rounded hover:bg-gray-700 cursor-pointer mb-3 transition-colors duration-200 text-lg"
+                onClick={() => navigate("/report-incident")}
+              >
+                <Send className="mr-3" size={24} /> Report Incident
+              </li>
+            )}
+
+            {/* View Incidents - Visible only to users */}
+            {user && user.userType === "User" && (
+              <li
+                className="flex items-center p-2 rounded hover:bg-gray-700 cursor-pointer mb-3 transition-colors duration-200 text-lg"
+                onClick={() => navigate("/view-incidents")}
+              >
+                <ArchiveXIcon className="mr-3" size={24} /> View Incidents
+              </li>
+            )}
+
+            {/* Admin only links */}
+            {user && user.userType === "Admin" && (
+              <>
+                <li
+                  className="flex items-center p-2 rounded hover:bg-gray-700 cursor-pointer mb-3 transition-colors duration-200 text-lg"
+                  onClick={() => navigate("/admin/user-dashboard")}
+                >
+                  <ChartLineIcon className="mr-3" size={24} /> Data Insight
+                </li>
+
+                <li
+                  className="flex items-center p-2 rounded hover:bg-gray-700 cursor-pointer mb-3 transition-colors duration-200 text-lg"
+                  onClick={() => navigate("/admin/manage-incident")}
+                >
+                  <SettingsIcon className="mr-3" size={24} /> Manage Incidents
+                </li>
+                <li
+                  className="flex items-center p-2 rounded hover:bg-gray-700 cursor-pointer mb-3 transition-colors duration-200 text-lg"
+                  onClick={() => navigate("/admin/manage-users")}
+                >
+                  <User className="mr-3" size={24} /> Manage Users
+                </li>
+              </>
+            )}
+
             <li
               className="flex items-center p-2 rounded hover:bg-gray-700 cursor-pointer mb-3 transition-colors duration-200 text-lg"
               onClick={() => navigate("/calendar")}

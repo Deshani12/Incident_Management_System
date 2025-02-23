@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Search, Filter } from "lucide-react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { useAuthStore } from "../store/authStore";
 
 const ViewIncidentsPage = () => {
   const [incidents, setIncidents] = useState([]);
@@ -11,12 +12,22 @@ const ViewIncidentsPage = () => {
     status: "",
   });
 
+  const { user } = useAuthStore();
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchIncidents = async () => {
-      const queryParams = new URLSearchParams(filters).toString();
+      if (!user?.email) {
+        alert("Please log in to view incidents.");
+        return; // Prevent fetch if no user email is available
+      }
+
+      const queryParams = new URLSearchParams({
+        ...filters,
+        email: user.email, // Include user email in query params for regular users
+      }).toString();
       const url = `http://localhost:5001/incidents?${queryParams}`;
+
       try {
         const response = await fetch(url);
         const data = await response.json();
@@ -32,7 +43,7 @@ const ViewIncidentsPage = () => {
     };
 
     fetchIncidents();
-  }, [filters]);
+  }, [filters, user?.email]); // Depend on user.email to re-fetch when it changes
 
   const handleFilterChange = (e) => {
     setFilters({ ...filters, [e.target.name]: e.target.value });
@@ -51,7 +62,7 @@ const ViewIncidentsPage = () => {
       case "Completed":
         return { color: "green" };
       default:
-        return { color: "gray" }; // Default color if status is undefined or different
+        return { color: "gray" };
     }
   };
 
@@ -120,6 +131,10 @@ const ViewIncidentsPage = () => {
                 {incident.incidentTitle}
               </h2>
               <p>{incident.description}</p>
+              <p className="text-sm text-gray-600">
+                Incident ID: {incident.short_id}{" "}
+                {/* Display the short_id from the database */}
+              </p>
               <p className="text-sm text-gray-600">
                 Category: {incident.category}
               </p>
